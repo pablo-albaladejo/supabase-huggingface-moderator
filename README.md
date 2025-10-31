@@ -173,6 +173,8 @@ supabase secrets set SERVICE_ROLE_KEY=your_service_role_key_here
 
 ## 🧪 Testing
 
+### Unit Tests
+
 Run unit tests for moderation logic:
 
 ```bash
@@ -186,6 +188,24 @@ Tests are in `tests/test_logic.ts` and cover:
 - Safe content with low score → approved
 - Edge cases (thresholds, missing labels, etc.)
 - Data type validation
+
+### Manual Testing with cURL
+
+Test the Edge Function directly using `curl`. See [TEST_CURL.md](./TEST_CURL.md) for detailed examples and testing scenarios.
+
+Quick example:
+
+```bash
+curl --location 'https://[YOUR-PROJECT-REF].supabase.co/functions/v1/moderator' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "record": {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "original_text": "This is a test comment",
+      "moderation_status": "pending"
+    }
+  }'
+```
 
 ## 📁 Project Structure
 
@@ -205,6 +225,7 @@ Tests are in `tests/test_logic.ts` and cover:
 ├── .env.example                 # Environment variables template
 ├── deploy.sh                    # Automated deployment script
 ├── SETUP.md                     # Detailed setup guide
+├── TEST_CURL.md                 # cURL testing examples
 └── README.md                    # This documentation
 ```
 
