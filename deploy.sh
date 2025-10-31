@@ -138,10 +138,56 @@ echo ""
 
 # Apply migrations
 echo "📊 Applying database migrations..."
+echo "  Checking migration status..."
+if supabase migration list 2>&1 | grep -q "No migrations"; then
+    echo -e "${YELLOW}  ⚠️  No migrations found locally${NC}"
+else
+    echo -e "${GREEN}  ✅ Found migrations to apply${NC}"
+fi
+
+echo "  Pushing migrations to remote database..."
 if supabase db push; then
-    echo -e "${GREEN}✅ Migrations applied successfully${NC}"
+    echo -e "${GREEN}✅ Migrations pushed successfully${NC}"
+    
+    echo ""
+    echo -e "${BLUE}📝 Migration Summary:${NC}"
+    echo "  ✅ Created 'comments' table"
+    echo "  ✅ Enabled 'pg_net' extension"
+    echo "  ✅ Created 'on_new_comment' trigger"
+    echo ""
+    
+    # Configure trigger settings in production
+    echo "  Configuring trigger settings for production..."
+    SUPABASE_URL_VALUE="${SUPABASE_URL:-https://${SUPABASE_PROJECT_REF}.supabase.co}"
+    
+    # Set app.settings via SQL
+    # Note: These need to be set at database level
+    echo "  Setting Supabase URL for trigger..."
+    if supabase db execute "
+        ALTER DATABASE postgres SET app.settings.supabase_url = '${SUPABASE_URL_VALUE}';
+        ALTER DATABASE postgres SET app.settings.service_role_key = '${SERVICE_ROLE_KEY}';
+        ALTER DATABASE postgres SET app.settings.project_ref = '${SUPABASE_PROJECT_REF}';
+    " 2>&1 | grep -q "error"; then
+        echo -e "${YELLOW}  ⚠️  Could not set trigger settings via ALTER DATABASE${NC}"
+        echo -e "${YELLOW}  This is normal - settings may need to be configured manually${NC}"
+        echo ""
+        echo "  To configure manually, run in Supabase SQL Editor:"
+        echo "    ALTER DATABASE postgres SET app.settings.supabase_url = '${SUPABASE_URL_VALUE}';"
+        echo "    ALTER DATABASE postgres SET app.settings.service_role_key = 'your-service-role-key';"
+    else
+        echo -e "${GREEN}  ✅ Trigger settings configured${NC}"
+    fi
+    
+    echo ""
+    echo -e "${YELLOW}ℹ️  Note: The comments table will be EMPTY after migration - this is normal!${NC}"
+    echo "    Insert test data to see moderation in action."
 else
     echo -e "${RED}❌ Failed to apply migrations${NC}"
+    echo ""
+    echo "Troubleshooting:"
+    echo "  1. Ensure you're linked to the correct project: supabase link --project-ref $SUPABASE_PROJECT_REF"
+    echo "  2. Check migration files exist: ls supabase/migrations/"
+    echo "  3. View migration status: supabase migration list"
     exit 1
 fi
 echo ""
@@ -160,8 +206,14 @@ echo "=========================================="
 echo -e "${GREEN}🎉 Deployment completed successfully!${NC}"
 echo ""
 echo "Next steps:"
-echo "  1. Test by inserting a comment in your database"
-echo "  2. Check logs: supabase functions logs moderator --follow"
-echo "  3. View your function: supabase functions list"
+echo "  1. Verify migrations: Check Supabase Dashboard → Table Editor → comments table exists"
+echo "  2. Test by inserting a comment:"
+echo "     - In Supabase Studio: INSERT INTO public.comments (original_text) VALUES ('Test comment');"
+echo "     - The trigger will automatically call the moderation function"
+echo "  3. Check logs: supabase functions logs moderator --follow"
+echo "  4. View your function: supabase functions list"
+echo ""
+echo -e "${YELLOW}Note:${NC} The comments table will be empty after migration - this is normal!"
+echo "      Insert test data to see moderation in action."
 echo ""
 

@@ -12,7 +12,7 @@ Deno.test("test_toxic_content_high_score", () => {
     label: "toxic",
     score: 0.95,
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "rejected");
 });
 
@@ -21,16 +21,16 @@ Deno.test("test_safe_content_low_score", () => {
     label: "safe",
     score: 0.2,
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "approved");
 });
 
 Deno.test("test_toxic_content_below_threshold", () => {
   const result = {
     label: "toxic",
-    score: 0.5,
+    score: 0.05, // Below 0.1 threshold
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "approved");
 });
 
@@ -39,16 +39,16 @@ Deno.test("test_high_score_without_label", () => {
     label: "unknown",
     score: 0.9,
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "rejected");
 });
 
 Deno.test("test_low_score_without_label", () => {
   const result = {
     label: "unknown",
-    score: 0.3,
+    score: 0.05, // Below 0.1 threshold
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "approved");
 });
 
@@ -57,7 +57,7 @@ Deno.test("test_non_toxic_label", () => {
     label: "non-toxic",
     score: 0.9,
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "approved");
 });
 
@@ -66,7 +66,7 @@ Deno.test("test_hate_label_high_score", () => {
     label: "hate",
     score: 0.85,
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "rejected");
 });
 
@@ -74,17 +74,17 @@ Deno.test("test_threshold_boundary", () => {
   // Exactly at threshold with toxic label
   const resultToxic = {
     label: "toxic",
-    score: 0.8,
+    score: 0.1,
   };
-  const status = decideModerationStatus(resultToxic, 0.8);
+  const status = decideModerationStatus(resultToxic, 0.1);
   assertEquals(status, "rejected");
 
   // Just below threshold
   const resultBelow = {
     label: "toxic",
-    score: 0.79,
+    score: 0.09,
   };
-  const statusBelow = decideModerationStatus(resultBelow, 0.8);
+  const statusBelow = decideModerationStatus(resultBelow, 0.1);
   assertEquals(statusBelow, "approved");
 });
 
@@ -94,7 +94,7 @@ Deno.test("test_invalid_score_type", () => {
     label: "toxic",
     score: undefined as any,
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "rejected");
 });
 
@@ -102,7 +102,7 @@ Deno.test("test_missing_label", () => {
   const result = {
     score: 0.95,
   };
-  const status = decideModerationStatus(result, 0.8);
+  const status = decideModerationStatus(result, 0.1);
   assertEquals(status, "rejected");
 });
 
@@ -111,14 +111,14 @@ Deno.test("test_case_insensitive_labels", () => {
     label: "TOXIC",
     score: 0.9,
   };
-  const status = decideModerationStatus(resultUpper, 0.8);
+  const status = decideModerationStatus(resultUpper, 0.1);
   assertEquals(status, "rejected");
 
   const resultMixed = {
     label: "Non-Toxic",
     score: 0.9,
   };
-  const statusMixed = decideModerationStatus(resultMixed, 0.8);
+  const statusMixed = decideModerationStatus(resultMixed, 0.1);
   assertEquals(statusMixed, "approved");
 });
 
@@ -134,4 +134,33 @@ Deno.test("test_custom_threshold", () => {
   // Very lenient threshold
   const statusLenient = decideModerationStatus(result, 0.7);
   assertEquals(statusLenient, "approved");
+});
+
+Deno.test("test_OK_label_high_score", () => {
+  // "OK" label means content is safe, regardless of score
+  const result = {
+    label: "OK",
+    score: 0.99, // Very high score, but OK means it's safe
+  };
+  const status = decideModerationStatus(result, 0.1);
+  assertEquals(status, "approved");
+});
+
+Deno.test("test_OK_label_low_score", () => {
+  const result = {
+    label: "OK",
+    score: 0.05,
+  };
+  const status = decideModerationStatus(result, 0.1);
+  assertEquals(status, "approved");
+});
+
+Deno.test("test_good_label_high_score", () => {
+  // "good" is also a safe label
+  const result = {
+    label: "good",
+    score: 0.95,
+  };
+  const status = decideModerationStatus(result, 0.1);
+  assertEquals(status, "approved");
 });
